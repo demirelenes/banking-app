@@ -5,14 +5,15 @@ import com.demirelenes.bankingapp.account.repository.AccountRepository;
 import com.demirelenes.bankingapp.customer.entity.Customer;
 import com.demirelenes.bankingapp.customer.service.ICustomerService;
 import com.demirelenes.bankingapp.exception.NotFoundException;
+import com.demirelenes.bankingapp.exception.BalanceException;
 import com.demirelenes.bankingapp.transaction.entity.Transaction;
 import com.demirelenes.bankingapp.transaction.entity.Transfer;
 import com.demirelenes.bankingapp.transaction.repository.TransferRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,7 +53,7 @@ public class AccountService implements IAccountService {
     @Override
     public List<Transaction> getTransactionsOfAccount(Long id) {
         List<Transfer> transfersAsDestinationAccount = transferRepository.findByDestinationAccount_Id(id);
-        List<Transaction> transactions = getAccountById(id).getTransactions();
+        List<Transaction> transactions = new ArrayList<>(getAccountById(id).getTransactions());
         transactions.addAll(transfersAsDestinationAccount);
         return transactions.stream()
                 .sorted(Comparator.comparing(Transaction::getDateTime))
@@ -60,12 +61,12 @@ public class AccountService implements IAccountService {
     }
 
     @Override
-    @Transactional(propagation = Propagation.MANDATORY, timeout = 10)
+    @Transactional(timeout = 10)
     public Account updateBalanceOfAccount(Long id, BigDecimal amount) {
         Account account = getAccountById(id);
         BigDecimal newBalance = account.getBalance().add(amount);
-        if (newBalance.compareTo(BigDecimal.ZERO) < 0) throw new IllegalArgumentException("Balance cannot be negative, " +
-                "Balance = " + account.getBalance() + "Update amount = " + amount);
+        if (newBalance.signum() < 0) throw new BalanceException("Insufficient funds");
+        if (newBalance.setScale(2).precision() > 19) throw new BalanceException("Balance exceeds limit");
         account.setBalance(newBalance);
         return accountRepository.save(account);
     }

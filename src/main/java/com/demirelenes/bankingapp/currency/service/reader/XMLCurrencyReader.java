@@ -31,7 +31,7 @@ public class XMLCurrencyReader implements IReader<Currency> {
             if (node.getNodeType() == Node.ELEMENT_NODE) {
                 Element element = (Element) node;
                 Currency currency = parseCurrency(element);
-                if (currency != null) currencies.add(parseCurrency(element));
+                if (currency != null) currencies.add(currency);
             }
         }
         return currencies;
@@ -42,11 +42,18 @@ public class XMLCurrencyReader implements IReader<Currency> {
         if (!isValidCurrency(element.getAttribute(CURRENCY_CODE))) return null;
         currency.setCode(CurrencyType.valueOf(element.getAttribute(CURRENCY_CODE)));
         currency.setName(element.getElementsByTagName(CURRENCY_NAME).item(0).getTextContent());
-        BigDecimal buyingRate = new BigDecimal(element.getElementsByTagName(BUYING_RATE).item(0).getTextContent());
-        BigDecimal sellingRate = new BigDecimal(element.getElementsByTagName(SELLING_RATE).item(0).getTextContent());
-        currency.setBuyingRate(buyingRate);
-        currency.setSellingRate(sellingRate);
+        BigDecimal unit = positiveValue(element, "Unit");
+        currency.setBuyingRate(positiveValue(element, BUYING_RATE).divide(unit, java.math.MathContext.DECIMAL128));
+        currency.setSellingRate(positiveValue(element, SELLING_RATE).divide(unit, java.math.MathContext.DECIMAL128));
         return currency;
+    }
+
+    private BigDecimal positiveValue(Element element, String field) {
+        Node node = element.getElementsByTagName(field).item(0);
+        if (node == null) throw new IllegalArgumentException("Missing " + field);
+        BigDecimal value = new BigDecimal(node.getTextContent().trim());
+        if (value.signum() <= 0) throw new IllegalArgumentException("Invalid " + field);
+        return value;
     }
 
     private boolean isValidCurrency(String code) {

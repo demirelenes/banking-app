@@ -25,7 +25,7 @@ public abstract class Transaction {
     @Column(name = "DATE_TIME", nullable = false)
     private LocalDateTime dateTime;
 
-    @Column(name = "AMOUNT", nullable = false)
+    @Column(name = "AMOUNT", nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
     @Column(name = "DESCRIPTION", nullable = false)

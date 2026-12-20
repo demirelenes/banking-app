@@ -2,6 +2,7 @@ package com.demirelenes.bankingapp.exception;
 
 import com.demirelenes.bankingapp.currency.model.CurrencyType;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -37,8 +38,22 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({IOException.class, SAXException.class, ParserConfigurationException.class, URISyntaxException.class})
     public ResponseEntity<Object> handleIOException(Exception ex) {
-        var body = httpBodyCreator(ex);
-        return ResponseEntity.badRequest().body(body);
+        return ResponseEntity.status(503).body(Map.of("errors", List.of("Exchange rates unavailable")));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Object> invalidArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(httpBodyCreator(ex));
+    }
+
+    @ExceptionHandler(BalanceException.class)
+    public ResponseEntity<Object> balanceError(BalanceException ex) {
+        return ResponseEntity.status(422).body(httpBodyCreator(ex));
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Object> concurrentUpdate() {
+        return ResponseEntity.status(409).body(Map.of("errors", List.of("Account changed. Refresh and retry.")));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

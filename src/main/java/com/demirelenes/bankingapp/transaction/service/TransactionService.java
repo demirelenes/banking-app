@@ -18,6 +18,7 @@ import org.xml.sax.SAXException;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -74,6 +75,8 @@ public class TransactionService implements ITransactionService {
             BigDecimal exchangeRate = currencyService.getExchangeRate(sourceAccount.getType(), destinationAccount.getType());
             destinationAmount = destinationAmount.multiply(exchangeRate);
         }
+        destinationAmount = destinationAmount.setScale(2, RoundingMode.HALF_EVEN);
+        if (destinationAmount.signum() <= 0) throw new IllegalArgumentException("Transfer rounds to zero");
         transfer.setDestinationAmount(destinationAmount);
 
         accountService.updateBalanceOfAccount(sourceAccount.getId(), transfer.getAmount().negate());

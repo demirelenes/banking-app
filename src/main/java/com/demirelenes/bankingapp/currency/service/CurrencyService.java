@@ -13,7 +13,7 @@ import org.xml.sax.SAXException;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.math.MathContext;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -64,7 +64,7 @@ public class CurrencyService implements ICurrencyService {
         if (sourceType == null || destinationType == null) throw new IllegalArgumentException("Currency type cannot be null!");
         if (sourceType == CurrencyType.TRY) {
             Currency currency = getCurrencyByCode(destinationType);
-            return BigDecimal.ONE.divide(currency.getSellingRate(), RoundingMode.HALF_EVEN);
+            return BigDecimal.ONE.divide(currency.getSellingRate(), MathContext.DECIMAL128);
         } else if (destinationType == CurrencyType.TRY) {
             Currency currency = getCurrencyByCode(sourceType);
             return currency.getBuyingRate();
@@ -77,10 +77,16 @@ public class CurrencyService implements ICurrencyService {
         return lastAccessTime == null || currencies == null || Duration.between(lastAccessTime, LocalDateTime.now()).toMinutes() >= CACHE_DURATION.toMinutes();
     }
 
-    @SuppressWarnings("unchecked")
     private synchronized void refreshCache() throws IOException, ParserConfigurationException, SAXException {
-        var parsedCurrencies = parser.parse(EXCHANGE_RATE_API.openStream());
-        lastAccessTime = LocalDateTime.now();
-        currencies = (List<Currency>) reader.read(parsedCurrencies);
+        if (!invalidCache()) return;
+        var connection = EXCHANGE_RATE_API.openConnection();
+        connection.setConnectTimeout(3000);
+        connection.setReadTimeout(5000);
+        try (var stream = connection.getInputStream()) {
+            currencies = List.copyOf(reader.read(parser.parse(stream)));
+            lastAccessTime = LocalDateTime.now();
+        } catch (IllegalArgumentException ex) {
+            throw new IOException("Invalid currency feed", ex);
+        }
     }
 }

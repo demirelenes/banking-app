@@ -1,5 +1,6 @@
 package com.demirelenes.bankingapp.account.controller;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.demirelenes.bankingapp.account.controller.dto.*;
 import com.demirelenes.bankingapp.account.entity.Account;
 import com.demirelenes.bankingapp.account.service.IAccountService;
@@ -54,6 +55,7 @@ public class AccountController {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(timeout = 10)
     @PatchMapping("/{id}")
     public AccountResponseDTO updateBalanceOfAccount(@PathVariable("id") Long id, @Valid @RequestBody BalanceDTO update) {
         Account updatedAccount = accountService.updateBalanceOfAccount(id, update.getAmount());

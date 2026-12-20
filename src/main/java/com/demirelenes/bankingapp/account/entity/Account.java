@@ -20,11 +20,15 @@ public class Account {
     @Column(name = "ID")
     private Long id;
 
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long version;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "TYPE", nullable = false)
     private CurrencyType type;
 
-    @Column(name = "BALANCE", nullable = false)
+    @Column(name = "BALANCE", nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
 
     @ManyToOne

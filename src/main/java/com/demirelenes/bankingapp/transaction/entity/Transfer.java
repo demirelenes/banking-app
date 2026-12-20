@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = true)
 public class Transfer extends Transaction {
 
-    @Column(name = "DESTINATION_AMOUNT", nullable = false)
+    @Column(name = "DESTINATION_AMOUNT", nullable = false, precision = 19, scale = 2)
     private BigDecimal destinationAmount;
 
     @ManyToOne

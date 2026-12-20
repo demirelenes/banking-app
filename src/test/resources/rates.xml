@@ -1,0 +1,6 @@
+<Rates>
+<Currency CurrencyCode="USD"><Unit>1</Unit><CurrencyName>Dollar</CurrencyName>
+<ForexBuying>39</ForexBuying><ForexSelling>40</ForexSelling></Currency>
+<Currency CurrencyCode="JPY"><Unit>100</Unit><CurrencyName>Yen</CurrencyName>
+<ForexBuying>25</ForexBuying><ForexSelling>26</ForexSelling></Currency>
+</Rates>
